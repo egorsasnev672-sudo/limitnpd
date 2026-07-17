@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<title>Генератор иконок для ЛимитНПД</title>
+<style>
+  body {
+    font-family: system-ui, sans-serif;
+    background: #f0f2f5;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+    margin: 0;
+    padding: 20px;
+  }
+  .container {
+    background: white;
+    border-radius: 24px;
+    padding: 30px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.12);
+    max-width: 600px;
+    width: 100%;
+    text-align: center;
+  }
+  h1 {
+    margin-top: 0;
+    color: #198754;
+  }
+  .preview {
+    display: flex;
+    gap: 30px;
+    justify-content: center;
+    flex-wrap: wrap;
+    margin: 25px 0;
+  }
+  .preview-item {
+    text-align: center;
+  }
+  .preview-item canvas {
+    border-radius: 16px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+  }
+  .preview-item p {
+    margin: 8px 0 0;
+    font-size: 14px;
+    color: #555;
+  }
+  .btn {
+    display: inline-block;
+    background: #198754;
+    color: #fff;
+    padding: 12px 24px;
+    border: none;
+    border-radius: 40px;
+    font-size: 16px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background 0.2s;
+    text-decoration: none;
+    margin: 8px;
+  }
+  .btn:hover {
+    background: #0d6b3d;
+  }
+  .btn-secondary {
+    background: #6c757d;
+  }
+  .btn-secondary:hover {
+    background: #5a6268;
+  }
+  .note {
+    margin-top: 20px;
+    font-size: 14px;
+    color: #666;
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 12px;
+    text-align: left;
+  }
+  .note code {
+    background: #e9ecef;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>Генератор иконок ЛимитНПД</h1>
+  <p style="color: #555;">Нажмите на кнопку, чтобы скачать иконку нужного размера.</p>
+
+  <div class="preview" id="preview"></div>
+
+  <div>
+    <button class="btn" id="download192">Скачать 192×192</button>
+    <button class="btn" id="download512">Скачать 512×512</button>
+    <button class="btn btn-secondary" id="downloadBoth">Скачать обе</button>
+  </div>
+
+  <div class="note">
+    <strong>Как использовать:</strong><br>
+    После скачивания поместите файлы <code>icon-192.png</code> и <code>icon-512.png</code> в корневую папку вашего сайта.<br>
+    В манифесте (<code>manifest.json</code>) укажите:
+    <pre style="background:#e9ecef;padding:8px;border-radius:6px;margin:6px 0;font-size:13px;">
+{
+  "icons": [
+    { "src": "icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any maskable" },
+    { "src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any maskable" }
+  ]
+}</pre>
+  </div>
+</div>
+
+<script>
+  (function() {
+    // Параметры иконки
+    const bgColor = '#198754';
+    const textColor = '#ffffff';
+    const letter = 'Л';
+    const fontFamily = 'Arial, Helvetica, sans-serif';
+
+    function generateIcon(size) {
+      const canvas = document.createElement('canvas');
+      canvas.width = size;
+      canvas.height = size;
+      const ctx = canvas.getContext('2d');
+
+      // Заливка фона (скруглённые углы)
+      const radius = size * 0.18;
+      ctx.beginPath();
+      ctx.moveTo(radius, 0);
+      ctx.lineTo(size - radius, 0);
+      ctx.quadraticCurveTo(size, 0, size, radius);
+      ctx.lineTo(size, size - radius);
+      ctx.quadraticCurveTo(size, size, size - radius, size);
+      ctx.lineTo(radius, size);
+      ctx.quadraticCurveTo(0, size, 0, size - radius);
+      ctx.lineTo(0, radius);
+      ctx.quadraticCurveTo(0, 0, radius, 0);
+      ctx.closePath();
+      ctx.fillStyle = bgColor;
+      ctx.fill();
+
+      // Буква
+      ctx.fillStyle = textColor;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const fontSize = size * 0.65;
+      ctx.font = `bold ${fontSize}px ${fontFamily}`;
+      ctx.fillText(letter, size/2, size/2 + size * 0.02);
+
+      return canvas;
+    }
+
+    function downloadCanvas(canvas, filename) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = canvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+    }
+
+    // Генерация и отображение превью
+    const preview = document.getElementById('preview');
+    const sizes = [192, 512];
+    const canvases = {};
+
+    sizes.forEach(size => {
+      const canvas = generateIcon(size);
+      canvases[size] = canvas;
+
+      const wrapper = document.createElement('div');
+      wrapper.className = 'preview-item';
+
+      const clone = canvas.cloneNode(true);
+      clone.style.width = (size > 200 ? 150 : 100) + 'px';
+      clone.style.height = 'auto';
+      wrapper.appendChild(clone);
+
+      const label = document.createElement('p');
+      label.textContent = size + '×' + size;
+      wrapper.appendChild(label);
+
+      preview.appendChild(wrapper);
+    });
+
+    // Кнопки скачивания
+    document.getElementById('download192').addEventListener('click', function() {
+      downloadCanvas(canvases[192], 'icon-192.png');
+    });
+
+    document.getElementById('download512').addEventListener('click', function() {
+      downloadCanvas(canvases[512], 'icon-512.png');
+    });
+
+    document.getElementById('downloadBoth').addEventListener('click', function() {
+      downloadCanvas(canvases[192], 'icon-192.png');
+      setTimeout(() => {
+        downloadCanvas(canvases[512], 'icon-512.png');
+      }, 300);
+    });
+  })();
+</script>
+</body>
+</html>
